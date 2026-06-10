@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthViz 3D — Personal Health Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+</head>
+<body>
+  <!-- 3D Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <div class="logo-pulse"></div>
+      <span>HealthViz <span class="accent">3D</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a>
+      <a href="#vitals" class="nav-link" data-section="vitals">Vitals</a>
+      <a href="#activity" class="nav-link" data-section="activity">Activity</a>
+      <a href="#nutrition" class="nav-link" data-section="nutrition">Nutrition</a>
+      <a href="#sleep" class="nav-link" data-section="sleep">Sleep</a>
+    </div>
+    <div class="nav-actions">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span>LIVE</span>
+      </div>
+      <button class="btn-log" id="logDataBtn">+ Log Data</button>
+    </div>
+  </nav>
+
+  <!-- Hero Section with 3D Body Viewer -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="hero-text">
+        <div class="greeting" id="greeting">Good Morning</div>
+        <h1>Track Your <span class="gradient-text">Health</span> in<br/>Real Time 3D</h1>
+        <p class="hero-sub">Monitor every vital, track every step, visualize your body's performance with immersive 3D analytics.</p>
+        <div class="hero-stats">
+          <div class="quick-stat">
+            <span class="qs-value" id="qs-bpm">72</span>
+            <span class="qs-label">BPM</span>
+          </div>
+          <div class="quick-stat">
+            <span class="qs-value" id="qs-steps">8,432</span>
+            <span class="qs-label">Steps Today</span>
+          </div>
+          <div class="quick-stat">
+            <span class="qs-value" id="qs-sleep">7.5h</span>
+            <span class="qs-label">Sleep Last Night</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-3d">
+        <canvas id="body-canvas"></canvas>
+        <div class="body-metrics">
+          <div class="bm-tag bm-heart" id="bm-heart">
+            <div class="bm-icon">♥</div>
+            <div class="bm-data">
+              <span class="bm-val" id="live-bpm">72</span>
+              <span class="bm-unit">bpm</span>
+            </div>
+          </div>
+          <div class="bm-tag bm-lungs" id="bm-lungs">
+            <div class="bm-icon">🫁</div>
+            <div class="bm-data">
+              <span class="bm-val" id="live-spo2">98</span>
+              <span class="bm-unit">% SpO₂</span>
+            </div>
+          </div>
+          <div class="bm-tag bm-brain" id="bm-brain">
+            <div class="bm-icon">🧠</div>
+            <div class="bm-data">
+              <span class="bm-val" id="live-stress">Low</span>
+              <span class="bm-unit">Stress</span>
+            </div>
+          </div>
+          <div class="bm-tag bm-legs" id="bm-legs">
+            <div class="bm-icon">🦵</div>
+            <div class="bm-data">
+              <span class="bm-val" id="live-steps">8,432</span>
+              <span class="bm-unit">steps</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-hint">↓ Scroll to explore</div>
+  </section>
+
+  <!-- Main Dashboard -->
+  <section class="dashboard" id="dashboard">
+    <div class="section-header">
+      <h2>Health <span class="accent">Dashboard</span></h2>
+      <div class="time-filter">
+        <button class="tf-btn active" data-range="day">Today</button>
+        <button class="tf-btn" data-range="week">Week</button>
+        <button class="tf-btn" data-range="month">Month</button>
+      </div>
+    </div>
+
+    <!-- Metric Cards Row -->
+    <div class="metric-cards">
+      <div class="metric-card card-heart" id="card-heart">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">♥</div>
+        <div class="card-content">
+          <div class="card-label">Heart Rate</div>
+          <div class="card-value"><span id="mc-bpm">72</span> <span class="card-unit">bpm</span></div>
+          <div class="card-status status-good">Normal</div>
+          <canvas class="sparkline" id="spark-bpm"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-heart" id="ring-heart" stroke-dasharray="151" stroke-dashoffset="38"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card card-steps" id="card-steps">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">👟</div>
+        <div class="card-content">
+          <div class="card-label">Steps</div>
+          <div class="card-value"><span id="mc-steps">8,432</span></div>
+          <div class="card-status status-good">84% of goal</div>
+          <canvas class="sparkline" id="spark-steps"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-steps" id="ring-steps" stroke-dasharray="151" stroke-dashoffset="24"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card card-calories" id="card-calories">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">🔥</div>
+        <div class="card-content">
+          <div class="card-label">Calories Burned</div>
+          <div class="card-value"><span id="mc-cal">1,840</span> <span class="card-unit">kcal</span></div>
+          <div class="card-status status-warn">73% of goal</div>
+          <canvas class="sparkline" id="spark-cal"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-cal" id="ring-cal" stroke-dasharray="151" stroke-dashoffset="41"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card card-sleep" id="card-sleep">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">🌙</div>
+        <div class="card-content">
+          <div class="card-label">Sleep</div>
+          <div class="card-value"><span id="mc-sleep">7.5</span> <span class="card-unit">hrs</span></div>
+          <div class="card-status status-good">Excellent</div>
+          <canvas class="sparkline" id="spark-sleep"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-sleep" id="ring-sleep" stroke-dasharray="151" stroke-dashoffset="19"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card card-bp" id="card-bp">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">💉</div>
+        <div class="card-content">
+          <div class="card-label">Blood Pressure</div>
+          <div class="card-value"><span id="mc-bp">120/80</span></div>
+          <div class="card-status status-good">Optimal</div>
+          <canvas class="sparkline" id="spark-bp"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-bp" id="ring-bp" stroke-dasharray="151" stroke-dashoffset="15"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card card-water" id="card-water">
+        <div class="card-bg-anim"></div>
+        <div class="card-icon">💧</div>
+        <div class="card-content">
+          <div class="card-label">Hydration</div>
+          <div class="card-value"><span id="mc-water">1.8</span> <span class="card-unit">L</span></div>
+          <div class="card-status status-warn">60% of goal</div>
+          <canvas class="sparkline" id="spark-water"></canvas>
+        </div>
+        <div class="card-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill ring-water" id="ring-water" stroke-dasharray="151" stroke-dashoffset="60"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card chart-large">
+        <div class="chart-header">
+          <h3>Heart Rate & Activity (Real-Time)</h3>
+          <div class="chart-legend">
+            <span class="legend-dot" style="background:#ff4757"></span> BPM
+            <span class="legend-dot" style="background:#2ed573; margin-left:12px"></span> Activity
+          </div>
+        </div>
+        <canvas id="chart-heartrate"></canvas>
+      </div>
+
+      <div class="chart-card chart-medium">
+        <div class="chart-header">
+          <h3>Weekly Steps</h3>
+        </div>
+        <canvas id="chart-steps"></canvas>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card chart-medium">
+        <div class="chart-header">
+          <h3>Sleep Quality</h3>
+        </div>
+        <canvas id="chart-sleep"></canvas>
+      </div>
+
+      <div class="chart-card chart-medium">
+        <div class="chart-header">
+          <h3>Calorie Breakdown</h3>
+        </div>
+        <canvas id="chart-calories"></canvas>
+      </div>
+
+      <div class="chart-card chart-medium">
+        <div class="chart-header">
+          <h3>Nutrition Balance</h3>
+        </div>
+        <canvas id="chart-nutrition"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vitals Section -->
+  <section class="vitals-section" id="vitals">
+    <div class="section-header">
+      <h2>Real-Time <span class="accent">Vitals</span></h2>
+    </div>
+    <div class="vitals-grid">
+      <div class="vital-card" id="vital-ecg">
+        <div class="vital-label">ECG / Heart Rhythm</div>
+        <canvas id="ecg-canvas" width="500" height="100"></canvas>
+        <div class="vital-status">Sinus Rhythm — Normal</div>
+      </div>
+      <div class="vital-panel">
+        <div class="vital-row">
+          <div class="vital-item">
+            <div class="vi-label">SpO₂</div>
+            <div class="vi-gauge" id="gauge-spo2">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+                <circle cx="60" cy="60" r="50" class="gauge-fill g-spo2" id="g-spo2" stroke-dasharray="314" stroke-dashoffset="22"/>
+              </svg>
+              <div class="vi-value" id="val-spo2">98%</div>
+            </div>
+          </div>
+          <div class="vital-item">
+            <div class="vi-label">Body Temp</div>
+            <div class="vi-gauge">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+                <circle cx="60" cy="60" r="50" class="gauge-fill g-temp" id="g-temp" stroke-dasharray="314" stroke-dashoffset="94"/>
+              </svg>
+              <div class="vi-value" id="val-temp">37.1°C</div>
+            </div>
+          </div>
+          <div class="vital-item">
+            <div class="vi-label">Respiratory Rate</div>
+            <div class="vi-gauge">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+                <circle cx="60" cy="60" r="50" class="gauge-fill g-resp" id="g-resp" stroke-dasharray="314" stroke-dashoffset="157"/>
+              </svg>
+              <div class="vi-value" id="val-resp">16 rpm</div>
+            </div>
+          </div>
+        </div>
+        <div class="vital-row">
+          <div class="vital-item full">
+            <div class="vi-label">Blood Pressure Trend (Last 7 Days)</div>
+            <canvas id="chart-bp-trend" height="80"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Activity Section -->
+  <section class="activity-section" id="activity">
+    <div class="section-header">
+      <h2>Activity <span class="accent">Tracker</span></h2>
+    </div>
+    <div class="activity-grid">
+      <div class="activity-3d-card">
+        <canvas id="activity-3d-canvas"></canvas>
+        <div class="activity-3d-label">Weekly Activity Heatmap (3D)</div>
+      </div>
+      <div class="activity-stats">
+        <div class="activity-goal-ring">
+          <canvas id="goal-ring-canvas" width="200" height="200"></canvas>
+          <div class="goal-ring-center">
+            <span id="goal-pct">78%</span>
+            <span class="goal-label">Weekly Goal</span>
+          </div>
+        </div>
+        <div class="activity-breakdown">
+          <div class="ab-item">
+            <div class="ab-icon" style="background:#ff6b6b22;color:#ff6b6b">🏃</div>
+            <div class="ab-info">
+              <div class="ab-name">Running</div>
+              <div class="ab-val">3.2 km</div>
+            </div>
+            <div class="ab-bar"><div class="ab-fill" style="width:64%;background:#ff6b6b"></div></div>
+          </div>
+          <div class="ab-item">
+            <div class="ab-icon" style="background:#48dbfb22;color:#48dbfb">🚴</div>
+            <div class="ab-info">
+              <div class="ab-name">Cycling</div>
+              <div class="ab-val">8.7 km</div>
+            </div>
+            <div class="ab-bar"><div class="ab-fill" style="width:87%;background:#48dbfb"></div></div>
+          </div>
+          <div class="ab-item">
+            <div class="ab-icon" style="background:#ff9f4322;color:#ff9f43">🏋️</div>
+            <div class="ab-info">
+              <div class="ab-name">Strength</div>
+              <div class="ab-val">45 min</div>
+            </div>
+            <div class="ab-bar"><div class="ab-fill" style="width:75%;background:#ff9f43"></div></div>
+          </div>
+          <div class="ab-item">
+            <div class="ab-icon" style="background:#1dd1a122;color:#1dd1a1">🧘</div>
+            <div class="ab-info">
+              <div class="ab-name">Yoga</div>
+              <div class="ab-val">30 min</div>
+            </div>
+            <div class="ab-bar"><div class="ab-fill" style="width:50%;background:#1dd1a1"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Nutrition Section -->
+  <section class="nutrition-section" id="nutrition">
+    <div class="section-header">
+      <h2>Nutrition <span class="accent">Insights</span></h2>
+    </div>
+    <div class="nutrition-grid">
+      <div class="nutrition-orbs">
+        <div class="macro-orb orb-protein" id="orb-protein">
+          <canvas id="orb-canvas-protein"></canvas>
+          <div class="orb-center">
+            <span class="orb-val">142g</span>
+            <span class="orb-name">Protein</span>
+          </div>
+        </div>
+        <div class="macro-orb orb-carbs" id="orb-carbs">
+          <canvas id="orb-canvas-carbs"></canvas>
+          <div class="orb-center">
+            <span class="orb-val">210g</span>
+            <span class="orb-name">Carbs</span>
+          </div>
+        </div>
+        <div class="macro-orb orb-fats" id="orb-fats">
+          <canvas id="orb-canvas-fats"></canvas>
+          <div class="orb-center">
+            <span class="orb-val">58g</span>
+            <span class="orb-name">Fats</span>
+          </div>
+        </div>
+      </div>
+      <div class="nutrition-chart-area">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Calorie Intake vs Burn (7 Days)</h3></div>
+          <canvas id="chart-cal-trend" height="200"></canvas>
+        </div>
+        <div class="nutrition-summary">
+          <div class="ns-item">
+            <span class="ns-label">Calories Consumed</span>
+            <span class="ns-val">2,180 kcal</span>
+            <div class="ns-bar"><div class="ns-fill" style="width:73%;background:linear-gradient(90deg,#ff6b6b,#ee5a24)"></div></div>
+          </div>
+          <div class="ns-item">
+            <span class="ns-label">Calories Burned</span>
+            <span class="ns-val">1,840 kcal</span>
+            <div class="ns-bar"><div class="ns-fill" style="width:61%;background:linear-gradient(90deg,#feca57,#ff9f43)"></div></div>
+          </div>
+          <div class="ns-item">
+            <span class="ns-label">Net Balance</span>
+            <span class="ns-val" style="color:#2ed573">+340 kcal</span>
+            <div class="ns-bar"><div class="ns-fill" style="width:34%;background:linear-gradient(90deg,#2ed573,#1dd1a1)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sleep Section -->
+  <section class="sleep-section" id="sleep">
+    <div class="section-header">
+      <h2>Sleep <span class="accent">Analysis</span></h2>
+    </div>
+    <div class="sleep-grid">
+      <div class="sleep-3d-card">
+        <canvas id="sleep-3d-canvas"></canvas>
+        <div class="sleep-3d-label">Sleep Cycles Visualization</div>
+      </div>
+      <div class="sleep-stats">
+        <div class="sleep-score-card">
+          <div class="ss-label">Sleep Score</div>
+          <div class="ss-value" id="sleep-score">87</div>
+          <div class="ss-rating">Excellent</div>
+        </div>
+        <div class="sleep-phases">
+          <div class="sp-item">
+            <div class="sp-color" style="background:#5f27cd"></div>
+            <div class="sp-info">
+              <span class="sp-name">Deep Sleep</span>
+              <span class="sp-val">1h 45m</span>
+            </div>
+            <div class="sp-pct">23%</div>
+          </div>
+          <div class="sp-item">
+            <div class="sp-color" style="background:#48dbfb"></div>
+            <div class="sp-info">
+              <span class="sp-name">REM Sleep</span>
+              <span class="sp-val">1h 30m</span>
+            </div>
+            <div class="sp-pct">20%</div>
+          </div>
+          <div class="sp-item">
+            <div class="sp-color" style="background:#54a0ff"></div>
+            <div class="sp-info">
+              <span class="sp-name">Light Sleep</span>
+              <span class="sp-val">3h 45m</span>
+            </div>
+            <div class="sp-pct">50%</div>
+          </div>
+          <div class="sp-item">
+            <div class="sp-color" style="background:#ff6b6b"></div>
+            <div class="sp-info">
+              <span class="sp-name">Awake</span>
+              <span class="sp-val">30m</span>
+            </div>
+            <div class="sp-pct">7%</div>
+          </div>
+        </div>
+        <div class="sleep-times">
+          <div class="st-item">
+            <div class="st-icon">🌙</div>
+            <div class="st-info">
+              <span class="st-label">Bedtime</span>
+              <span class="st-val" id="bedtime">10:45 PM</span>
+            </div>
+          </div>
+          <div class="st-item">
+            <div class="st-icon">☀️</div>
+            <div class="st-info">
+              <span class="st-label">Wake Up</span>
+              <span class="st-val" id="wakeup">6:15 AM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Log Data Modal -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3>Log Health Data</h3>
+        <button class="modal-close" id="modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-tabs">
+          <button class="form-tab active" data-tab="vitals">Vitals</button>
+          <button class="form-tab" data-tab="activity">Activity</button>
+          <button class="form-tab" data-tab="nutrition">Nutrition</button>
+          <button class="form-tab" data-tab="sleep">Sleep</button>
+        </div>
+        <div class="form-panel active" id="panel-vitals">
+          <div class="form-group">
+            <label>Heart Rate (bpm)</label>
+            <input type="number" id="input-bpm" placeholder="72" min="40" max="220"/>
+          </div>
+          <div class="form-group">
+            <label>Blood Pressure</label>
+            <div class="bp-inputs">
+              <input type="number" id="input-sys" placeholder="120"/>
+              <span>/</span>
+              <input type="number" id="input-dia" placeholder="80"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>SpO₂ (%)</label>
+            <input type="number" id="input-spo2" placeholder="98" min="85" max="100"/>
+          </div>
+          <div class="form-group">
+            <label>Body Temperature (°C)</label>
+            <input type="number" id="input-temp" placeholder="37.0" step="0.1"/>
+          </div>
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="input-weight" placeholder="70" step="0.1"/>
+          </div>
+        </div>
+        <div class="form-panel" id="panel-activity">
+          <div class="form-group">
+            <label>Steps</label>
+            <input type="number" id="input-steps" placeholder="10000"/>
+          </div>
+          <div class="form-group">
+            <label>Calories Burned (kcal)</label>
+            <input type="number" id="input-cal" placeholder="500"/>
+          </div>
+          <div class="form-group">
+            <label>Active Minutes</label>
+            <input type="number" id="input-active" placeholder="60"/>
+          </div>
+          <div class="form-group">
+            <label>Distance (km)</label>
+            <input type="number" id="input-dist" placeholder="5.0" step="0.1"/>
+          </div>
+          <div class="form-group">
+            <label>Activity Type</label>
+            <select id="input-activity-type">
+              <option>Running</option>
+              <option>Walking</option>
+              <option>Cycling</option>
+              <option>Swimming</option>
+              <option>Strength Training</option>
+              <option>Yoga</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-panel" id="panel-nutrition">
+          <div class="form-group">
+            <label>Calories Consumed (kcal)</label>
+            <input type="number" id="input-food-cal" placeholder="2000"/>
+          </div>
+          <div class="form-group">
+            <label>Protein (g)</label>
+            <input type="number" id="input-protein" placeholder="120"/>
+          </div>
+          <div class="form-group">
+            <label>Carbohydrates (g)</label>
+            <input type="number" id="input-carbs" placeholder="250"/>
+          </div>
+          <div class="form-group">
+            <label>Fats (g)</label>
+            <input type="number" id="input-fats" placeholder="65"/>
+          </div>
+          <div class="form-group">
+            <label>Water (L)</label>
+            <input type="number" id="input-water" step="0.1" placeholder="2.0"/>
+          </div>
+        </div>
+        <div class="form-panel" id="panel-sleep">
+          <div class="form-group">
+            <label>Bedtime</label>
+            <input type="time" id="input-bedtime" value="22:45"/>
+          </div>
+          <div class="form-group">
+            <label>Wake Time</label>
+            <input type="time" id="input-waketime" value="06:15"/>
+          </div>
+          <div class="form-group">
+            <label>Sleep Quality (1-10)</label>
+            <input type="range" id="input-sleep-quality" min="1" max="10" value="8" class="range-input"/>
+            <span class="range-display" id="sleep-quality-display">8</span>
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea id="input-sleep-notes" placeholder="How did you sleep?"></textarea>
+          </div>
+        </div>
+        <button class="btn-save" id="btn-save">Save Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-logo">
+        <div class="logo-pulse small"></div>
+        <span>HealthViz 3D</span>
+      </div>
+      <p>Your personal health companion — track, analyze, and improve.</p>
+      <div class="footer-stats">
+        <span>Last synced: <span id="last-sync">just now</span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/health-tracker.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
